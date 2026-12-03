@@ -1,0 +1,54 @@
+name: Build and deploy model
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "cik_geojson/**"
+      - ".github/workflows/pages.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install geo2glb
+        run: pip install "geo2glb==0.1.1"
+
+      - name: Build model and viewer
+        run: |
+          mkdir -p _site
+          geo2glb cik_geojson -o _site/default.glb --log build.log
+          geo2glb --create-viewer -o _site
+
+      - name: Show build log
+        if: always()
+        run: cat build.log || true
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
