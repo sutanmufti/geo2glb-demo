@@ -18,6 +18,7 @@ venv/
 *.qgz~
 *.gpkg-shm
 *.gpkg-wal
+*.qgz
 
 # Editors
 .vscode/
